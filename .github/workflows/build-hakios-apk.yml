@@ -27,16 +27,46 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld zip
 
+      - name: Patch One UI NABU compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("tools/android/hakios-installer/src/org/hakios/installer/MainActivity.java")
+          s = p.read_text()
+
+          old = 'if (!"nabu".equals(name)) throw new IOException(getString(R.string.wrong_device, name));'
+
+          new = '''
+          String vendorDevice = shell.user("getprop ro.product.vendor.device", 10000).require().trim();
+          String bootDevice = shell.user("getprop ro.product.bootimage.device", 10000).require().trim();
+
+          boolean isNabu = "nabu".equals(name)
+              || ("nabu".equals(vendorDevice) && "nabu".equals(bootDevice));
+
+          if (!isNabu) {
+              throw new IOException(getString(R.string.wrong_device, name));
+          }
+          '''
+
+          if s.count(old) != 1:
+              raise SystemExit("ERROR: Expected device check not found exactly once")
+
+          p.write_text(s.replace(old, new, 1))
+          print("SUCCESS: NABU compatibility patched")
+          PY
+
       - name: Build APK
         run: |
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
           bash tools/android/hakios-installer/build.sh
 
+      - name: Run tests
+        run: |
+          bash tools/android/hakios-installer/tests/run.sh
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HakiOS-Installer
+          name: HakiOS-Installer-OneUI
           path: tools/android/hakios-installer/out/hakios-installer.apk
-
-      - name: Run tests
-        run: bash tools/android/hakios-installer/tests/run.sh
