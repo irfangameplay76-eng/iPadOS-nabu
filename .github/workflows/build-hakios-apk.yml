@@ -1,0 +1,36 @@
+name: Build HakiOS Installer APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: sdkmanager "build-tools;36.0.0" "platforms;android-35"
+
+      - name: Install dependencies
+        run: sudo apt-get install -y clang lld zip
+
+      - name: Build APK
+        run: bash tools/android/hakios-installer/build.sh
+
+      - name: Run tests
+        run: bash tools/android/hakios-installer/tests/run.sh
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: HakiOS-Installer
+          path: tools/android/hakios-installer/out/hakios-installer.apk
