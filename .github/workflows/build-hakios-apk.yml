@@ -15,22 +15,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - name: Install Android SDK
-        run: sdkmanager "build-tools;36.0.0" "platforms;android-35"
+        run: |
+          sdkmanager "build-tools;36.0.0" "platforms;android-35"
 
       - name: Install dependencies
-        run: sudo apt-get install -y clang lld zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld zip
 
       - name: Build APK
-        run: bash tools/android/hakios-installer/build.sh
-
-      - name: Run tests
-        run: bash tools/android/hakios-installer/tests/run.sh
+        run: |
+          bash tools/android/hakios-installer/build.sh
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HakiOS-Installer
           path: tools/android/hakios-installer/out/hakios-installer.apk
+
+      - name: Run tests
+        run: |
+          bash tools/android/hakios-installer/tests/run.sh
